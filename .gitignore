@@ -1,0 +1,15 @@
+# Secrets: never commit these
+credentials.json
+token.json
+config.yaml
+
+# Your real chats are private
+chats/*
+!chats/.gitkeep
+
+*.ics
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/

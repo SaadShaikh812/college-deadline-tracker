@@ -1,0 +1,30 @@
+# Copy this to config.yaml and fill in your details.
+timezone: Asia/Kolkata
+
+# Your full roll number, so roll-number lists can tell you if YOU are on them.
+my_roll: "1604-24-733-XXX"
+
+# Regex for roll numbers at your college (default matches 1604-24-733-045 style).
+# roll_pattern: '\b\d{4}-\d{2}-\d{3}-\d{3}\b'
+
+# "primary" = your main calendar. Tip: create a separate "College" calendar in
+# Google Calendar → Settings → Add calendar, then paste its Calendar ID here.
+calendar_id: primary
+
+# Folder where you drop WhatsApp "Export chat" .txt files.
+chats_dir: chats
+
+# Optional: override which emails are scanned.
+# gmail_query: 'from:no-reply@classroom.google.com newer_than:30d'
+
+# Words that identify a subject → short tag added to event titles.
+subjects:
+  denm: DENM
+  ode: DENM
+  physics: Physics
+  python: SP
+  matlab: SP
+  scientific programming: SP
+  coa: COA
+  drawing: ED
+  autocad: ED
