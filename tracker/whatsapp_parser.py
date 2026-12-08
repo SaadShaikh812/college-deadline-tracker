@@ -29,8 +29,25 @@ _IOS = re.compile(
 )
 
 
-def _to_datetime(date_s: str, time_s: str, ampm: str | None) -> datetime:
-    day, month, year = (int(p) for p in date_s.split("/"))
+def _detect_order(date_strings: Iterable[str]) -> str:
+    """Work out whether a chat writes dates day-first or month-first.
+
+    Phones set to India/UK write 15/8/26 ("dmy"); phones set to US English write
+    8/15/26 ("mdy"). One number above 12 settles it for the whole file. If no date
+    gives it away (e.g. only the 1st-12th of each month), assume day-first.
+    """
+    for d in date_strings:
+        first, second = (int(p) for p in d.split("/")[:2])
+        if first > 12:
+            return "dmy"
+        if second > 12:
+            return "mdy"
+    return "dmy"
+
+
+def _to_datetime(date_s: str, time_s: str, ampm: str | None, order: str = "dmy") -> datetime:
+    a, b, year = (int(p) for p in date_s.split("/"))
+    day, month = (b, a) if order == "mdy" else (a, b)
     if year < 100:
         year += 2000
     parts = [int(p) for p in time_s.split(":")]
@@ -42,7 +59,6 @@ def _to_datetime(date_s: str, time_s: str, ampm: str | None) -> datetime:
             hour = 0
         if pm:
             hour += 12
-    # India uses day/month order, which is what WhatsApp exports on Indian phones.
     return datetime(year, month, day, hour, minute, second)
 
 
@@ -55,10 +71,12 @@ def _split_sender(rest: str) -> tuple[str, str] | None:
 
 
 def parse_lines(lines: Iterable[str], group: str) -> list[Message]:
+    cleaned = [raw.rstrip("\n").lstrip("‎﻿") for raw in lines]   # strip invisible marks
+    matches = [_ANDROID.match(ln) or _IOS.match(ln) for ln in cleaned]
+    order = _detect_order(m.group("date") for m in matches if m)
+
     messages: list[Message] = []
-    for raw in lines:
-        line = raw.rstrip("\n").lstrip("‎﻿")  # strip invisible marks
-        m = _ANDROID.match(line) or _IOS.match(line)
+    for line, m in zip(cleaned, matches):
         if m:
             split = _split_sender(m.group("rest"))
             if split is None:          # "Messages are end-to-end encrypted", joins, etc.
@@ -68,7 +86,7 @@ def parse_lines(lines: Iterable[str], group: str) -> list[Message]:
                 continue
             messages.append(
                 Message(
-                    sent_at=_to_datetime(m.group("date"), m.group("time"), m.group("ampm")),
+                    sent_at=_to_datetime(m.group("date"), m.group("time"), m.group("ampm"), order),
                     sender=sender,
                     text=text,
                     source=f"whatsapp:{group}",

@@ -29,6 +29,36 @@ def test_parses_android_and_ios_formats():
     assert out[2].sent_at.hour == 18
 
 
+def test_us_date_order_detected():
+    # iPhone set to US English: month/day/year. "8/15/26" can only be 15 August.
+    lines = [
+        "[8/1/26, 1:19:05 PM] CR: first",
+        "[8/15/26, 9:00:00 AM] CR: second",
+    ]
+    out = parse_lines(lines, "g")
+    assert out[0].sent_at == datetime(2026, 8, 1, 13, 19, 5)
+    assert out[1].sent_at == datetime(2026, 8, 15, 9, 0, 0)
+
+
+def test_day_first_order_detected():
+    lines = ["15/08/2026, 9:00 am - CR: a", "01/09/2026, 9:00 am - CR: b"]
+    out = parse_lines(lines, "g")
+    assert [m.sent_at.date() for m in out] == [datetime(2026, 8, 15).date(), datetime(2026, 9, 1).date()]
+
+
+def test_mixed_styles_across_files():
+    # One run can mix a US-style iPhone export and an Indian-style Android export:
+    # the order is decided per file, so neither affects the other.
+    us = parse_lines(["[8/15/26, 9:00:00 AM] CR: a"], "iphone")
+    india = parse_lines(["15/08/2026, 9:00 am - CR: b"], "android")
+    assert us[0].sent_at == india[0].sent_at == datetime(2026, 8, 15, 9, 0)
+
+
+def test_ambiguous_dates_default_to_day_first():
+    out = parse_lines(["03/04/2026, 9:00 am - CR: a"], "g")
+    assert out[0].sent_at.date() == datetime(2026, 4, 3).date()   # 3 April, not 4 March
+
+
 def test_multiline_and_system_lines():
     lines = [
         "08/12/2026, 9:00 am - Messages and calls are end-to-end encrypted.",
