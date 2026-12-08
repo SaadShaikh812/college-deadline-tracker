@@ -126,5 +126,5 @@ def test_event_shape():
 def test_ics(tmp_path):
     out = tmp_path / "x.ics"
     write_ics(extract_all(parse_file(SAMPLE), CFG), out)
-    text = out.read_text()
+    text = out.read_text(encoding="utf-8")
     assert text.count("BEGIN:VEVENT") == 9
